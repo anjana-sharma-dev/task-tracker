@@ -72,10 +72,24 @@ export default function Notifications() {
               </div>
             ) : (
               items.map((n, i) => (
-                <div key={i} className="notification-item">
-                  <div className="notification-dot"></div>
+               <div 
+                key={i} 
+                className="notification-item clickable"
+                onClick={() => {
+                  if (n.project_id && onSelectProject) {
+                    onSelectProject(n.project_id);
+                    setOpen(false); // dropdown band karo
+                  }
+                }}
+              >
+                <div className="notification-dot"></div>
+                <div className="notification-content">
+                  {n.project_name && (
+                    <span className="notification-project-tag">📁 {n.project_name}</span>
+                  )}
                   <div className="notification-text">{n.message}</div>
                 </div>
+              </div>
               ))
             )}
           </div>

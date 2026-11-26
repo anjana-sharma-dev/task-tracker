@@ -34,7 +34,7 @@ def create_task(project_id: int, data: schemas.TaskCreate, db: Session= Depends(
         if uid:
             r.delete(f"projects:user:{uid}")
     if task.assignee_id:
-            queue.enqueue(send_assignment_notification, task.id, task.assignee_id, task.title)
+            queue.enqueue(send_assignment_notification,task.id, task.assignee_id, task.title, project.id, project.name)
 
     db.refresh(task)
     return task
@@ -89,7 +89,7 @@ def update_task(task_id: int, data: schemas.TaskUpdate, db: Session = Depends(ge
             r.delete(f"projects:user:{uid}")
 
     if "assignee_id" in changes and task.assignee_id != old_assignee:
-        queue.enqueue(send_assignment_notification, task.id, task.assignee_id, task.title)
+        queue.enqueue(send_assignment_notification, task.id, task.assignee_id, task.title, project.id, project.name)
         
     db.refresh(task)
     return task

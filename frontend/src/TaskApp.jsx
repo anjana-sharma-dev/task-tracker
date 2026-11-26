@@ -52,7 +52,7 @@ export default function TaskApp({ user, onLogout }) {
           aria-hidden="true"
         />
       )}
-
+ 
       <aside className={`enterprise-sidebar ${sidebarOpen ? "open" : ""}`}>
         <div className="sidebar-brand">
           <div className="brand-icon">
@@ -73,7 +73,7 @@ export default function TaskApp({ user, onLogout }) {
             ✕
           </button>
         </div>
-
+ 
         <div className="sidebar-section">
           <div className="sidebar-section-header">
             <span>PROJECTS</span>
@@ -172,7 +172,7 @@ export default function TaskApp({ user, onLogout }) {
               + New Project
             </button>
 
-            <Notifications />
+            <Notifications onSelectProject={(id) => setProjectId(id)} />
           </div>
         </header>
 

@@ -21,18 +21,22 @@ def send_overdue_reminders(self):
     for t in tasks:
       key = f"reminded:task:{t.id}:{today}"
       if r.set(key, 1, nx=True, ex=86400):
+        project = db.get(models.Project, t.project_id)
         note = json.dumps({
                     "task_id": t.id,
+                    "project_id": t.project_id,
+                    "project_name": project.name if project else None,
                     "message": f"Overdue: {t.title} (due {t.due_date})",
         })
         r.lpush(f"notifications:user:{t.assignee_id}", note)
         r.ltrim(f"notifications:user:{t.assignee_id}", 0, 19)
         sent += 1
+        # log_summary.delay([t.id for t in tasks])
+    if sent > 0:
         log_summary.delay([t.id for t in tasks])
     return {"checked": len(tasks), "sent": sent}
   finally:
         db.close()
-
 
 @celery.task
 def fetch_overdue_task_ids():
@@ -47,7 +51,6 @@ def fetch_overdue_task_ids():
         return db.scalars(stmt).all()
     finally:
         db.close()
-
 
 @celery.task
 def notify_task(task_id: int):
@@ -65,9 +68,8 @@ def notify_task(task_id: int):
         return None
     finally:
         db.close()
-
+   
 @celery.task
 def log_summary(task_ids: list):
     print(f"[chain] total notified: {len(task_ids)}", flush=True)
     return len(task_ids)
-
