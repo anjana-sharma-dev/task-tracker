@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { getTasks, updateTask, getUsers, createTask } from "./api";
 import TaskCard from "./TaskCard";
 import TaskDetailModal from "./TaskDetailModal";
@@ -17,8 +17,8 @@ export default function Board({ projectId, project, isOwner }) {
   const [error, setError] = useState("");
   const [selectedTask, setSelectedTask] = useState(null);
   const [dragOverCol, setDragOverCol] = useState(null);
-  const [viewMode, setViewMode] = useState("board"); // 'board' or 'list'
-  const [activeMobileCol, setActiveMobileCol] = useState("todo"); // 'todo', 'in_progress', 'done'
+  const [viewMode, setViewMode] = useState("board");  
+  const [activeMobileCol, setActiveMobileCol] = useState("todo");  
 
   // Inline column add state
   const [addingToCol, setAddingToCol] = useState(null);
@@ -43,9 +43,38 @@ export default function Board({ projectId, project, isOwner }) {
     }
   }, [projectId, addToast]);
 
+  const loadTasksRef = useRef(loadTasks);
+  useEffect(() => {
+    loadTasksRef.current = loadTasks;
+  }, [loadTasks]);
+
   useEffect(() => {
     loadTasks();
   }, [loadTasks]);
+
+  useEffect(() => {
+    if (!project?.id) return;
+    const ws = new WebSocket(`ws://localhost:8000/ws/projects/${project.id}`);
+
+    ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (
+          data.event === "TASK_UPDATED" ||
+          data.event === "TASK_CREATED" ||
+          data.event === "TASK_DELETED"
+        ) {
+          loadTasksRef.current();
+        }
+      } catch {
+
+      }
+    };
+
+    return () => {
+      ws.close();
+    };
+  }, [project?.id]);
 
   useEffect(() => {
     getUsers().then(setUsers).catch((e) => console.error(e));
@@ -55,7 +84,7 @@ export default function Board({ projectId, project, isOwner }) {
     const task = tasks.find((t) => t.id === taskId);
     if (!task || task.status === newStatus) return;
 
-    // Optimistic UI update
+
     setTasks((prev) =>
       prev.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t))
     );
@@ -90,7 +119,6 @@ export default function Board({ projectId, project, isOwner }) {
     }
   }
 
-  // Drag and Drop
   function handleDragOver(e, colKey) {
     e.preventDefault();
     e.dataTransfer.dropEffect = "move";
@@ -113,7 +141,7 @@ export default function Board({ projectId, project, isOwner }) {
     handleStatusChange(Number(taskIdStr), colKey);
   }
 
-  // Filter Logic
+
   const today = new Date().toLocaleDateString("en-CA");
   const filteredTasks = tasks.filter((t) => {
     const matchesSearch =
@@ -142,7 +170,7 @@ export default function Board({ projectId, project, isOwner }) {
   if (error) {
     return (
       <div className="board-error">
-        <p>⚠️ {error}</p>
+        <p>{error}</p>
         <button onClick={loadTasks} className="btn-secondary">
           Retry
         </button>
@@ -157,7 +185,7 @@ export default function Board({ projectId, project, isOwner }) {
           <div className="title-row">
             <h1>{project?.name || "Task Board"}</h1>
             <span className="project-type-chip">
-              {isOwner ? "👑 Admin Access" : "👥 Team Member"}
+              {isOwner ? "Admin Access" : "👥 Team Member"}
             </span>
             {project?.description && (
               <span className="project-desc-tag">{project.description}</span>

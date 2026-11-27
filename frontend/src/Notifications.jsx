@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { getNotifications, clearNotifications } from "./api";
 
-export default function Notifications() {
+export default function Notifications({ onSelectProject }) {
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
@@ -15,8 +15,7 @@ export default function Notifications() {
     return () => clearInterval(timer);
   }, []);
 
-
-  useEffect(() => {
+    useEffect(() => {
     function handleClickOutside(e) {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
         setOpen(false);
@@ -78,7 +77,7 @@ export default function Notifications() {
                 onClick={() => {
                   if (n.project_id && onSelectProject) {
                     onSelectProject(n.project_id);
-                    setOpen(false); // dropdown band karo
+                    setOpen(false);  
                   }
                 }}
               >

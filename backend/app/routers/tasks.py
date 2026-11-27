@@ -8,6 +8,7 @@ from ..dependency import get_current_user
 from ..permissions import is_member, get_task_for_user
 from ..redis_client import r, queue
 from ..jobs import send_assignment_notification
+from .websocket import manager 
 
 router = APIRouter(tags=["Tasks"])
 
@@ -37,6 +38,11 @@ def create_task(project_id: int, data: schemas.TaskCreate, db: Session= Depends(
             queue.enqueue(send_assignment_notification,task.id, task.assignee_id, task.title, project.id, project.name)
 
     db.refresh(task)
+
+    manager.broadcast_sync(task.project_id, {
+        "event": "TASK_CREATED",
+        "task_id": task.id
+    })
     return task
 
 @router.get("/tasks", response_model= list[schemas.TaskOut])
@@ -92,6 +98,11 @@ def update_task(task_id: int, data: schemas.TaskUpdate, db: Session = Depends(ge
         queue.enqueue(send_assignment_notification, task.id, task.assignee_id, task.title, project.id, project.name)
         
     db.refresh(task)
+
+    manager.broadcast_sync(task.project_id, {
+        "event": "TASK_UPDATED",
+        "task_id": task.id
+    })
     return task
 
 
@@ -102,6 +113,9 @@ def delete_task(task_id: int, db: Session = Depends(get_db), current_user: model
     project = db.get(models.Project, task.project_id)
     if project.owner_id != current_user.id:
         raise HTTPException(status_code=403, detail="Only the project owner can delete tasks")
+    
+    project_id = task.project_id
+    deleted_task_id = task.id
     uids_to_clear = {task.created_by_id, task.assignee_id}
     db.delete(task)
     db.commit()
@@ -109,6 +123,11 @@ def delete_task(task_id: int, db: Session = Depends(get_db), current_user: model
     for uid in uids_to_clear:
         if uid:
             r.delete(f"projects:user:{uid}")
+
+    manager.broadcast_sync(project_id, {
+        "event": "TASK_DELETED",
+        "task_id": deleted_task_id
+    })
 
 @router.get("/labels", response_model=list[schemas.LabelOut])
 def list_labels(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
