@@ -55,6 +55,25 @@ class TaskUpdate(BaseModel):
     assignee_id: int | None = None
 
 
+class SubtaskCreate(BaseModel):
+    title: str = Field(min_length=1)
+
+
+class SubtaskUpdate(BaseModel):
+    title: str | None = None
+    is_completed: bool | None = None
+
+
+class SubtaskOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    is_completed: bool
+    task_id: int
+    created_at: datetime
+
+
 class TaskOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -69,6 +88,7 @@ class TaskOut(BaseModel):
     created_by_id: int | None
     created_at: datetime
     labels: list[LabelOut] = []
+    subtasks: list[SubtaskOut] = []
 
 class CommentCreate(BaseModel):
     content: str

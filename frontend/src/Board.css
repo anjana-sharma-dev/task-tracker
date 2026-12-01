@@ -1929,3 +1929,60 @@
   color: #94a3b8;
   white-space: nowrap;
 }
+
+/* ------ Subtasks ---- */
+.subtask-progress-bar {
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.subtask-progress-fill {
+  height: 100%;
+  background: #10b981;
+  transition: width 0.25s ease;
+}
+
+.subtasks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.subtask-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  background: #f8fafc;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.subtask-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  flex: 1;
+}
+
+.subtask-done {
+  text-decoration: line-through;
+  color: #94a3b8;
+}
+
+.subtask-delete-btn {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 6px;
+}
+
+.subtask-delete-btn:hover {
+  color: #ef4444;
+}

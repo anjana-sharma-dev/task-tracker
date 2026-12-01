@@ -143,6 +143,29 @@ export async function logout() {
   clearToken();
 }
 
+export async function createSubtask(taskId, data) {
+  const res = await request(`/tasks/${taskId}/subtasks`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error("Failed to add subtask");
+  return res.json();
+}
+
+export async function updateSubtask(subtaskId, data) {
+  const res = await request(`/subtasks/${subtaskId}`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error("Failed to update subtask");
+  return res.json();
+}
+
+export async function deleteSubtask(subtaskId) {
+  const res = await request(`/subtasks/${subtaskId}`, { method: "DELETE" });
+  if (!res.ok) throw new Error("Failed to delete subtask");
+}
+
 export async function getTaskActivities(taskId) {
   const res = await request(`/tasks/${taskId}/activities`);
   if (!res.ok) throw new Error("Failed to load activity log");

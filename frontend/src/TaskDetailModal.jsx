@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { updateTask, deleteTask, getComments, createComment, getLabels, addLabelToTask, removeLabelFromTask, getTaskActivities } from "./api";
+import { updateTask, deleteTask, getComments, createComment, getLabels, addLabelToTask, removeLabelFromTask, getTaskActivities, createSubtask, updateSubtask, deleteSubtask } from "./api";
 import { useToast } from "./Toast";
 
 export default function TaskDetailModal({ task, users, isOwner, onClose, onUpdated }) {
@@ -16,6 +16,8 @@ export default function TaskDetailModal({ task, users, isOwner, onClose, onUpdat
   const [loadingComments, setLoadingComments] = useState(true);
   const [activities, setActivities] = useState([]);
   const [activeTab, setActiveTab] = useState("comments");
+  const [subtasks, setSubtasks] = useState(task.subtasks || []);
+  const [newSubtask, setNewSubtask] = useState("");
 
   const [allLabels, setAllLabels] = useState([]);
   const [taskLabels, setTaskLabels] = useState(task.labels || []);
@@ -99,6 +101,42 @@ export default function TaskDetailModal({ task, users, isOwner, onClose, onUpdat
     }
   }
 
+  async function handleAddSubtask(e) {
+    e.preventDefault();
+    if (!newSubtask.trim()) return;
+    try {
+      const created = await createSubtask(task.id, { title: newSubtask });
+      setSubtasks((prev) => [...prev, created]);
+      setNewSubtask("");
+      getTaskActivities(task.id).then(setActivities).catch(() => {});
+      onUpdated();
+    } catch (err) {
+      addToast(err.message || "Failed to add subtask", "error");
+    }
+  }
+
+  async function handleToggleSubtask(sub) {
+    try {
+      const updated = await updateSubtask(sub.id, { is_completed: !sub.is_completed });
+      setSubtasks((prev) => prev.map((s) => (s.id === sub.id ? updated : s)));
+      getTaskActivities(task.id).then(setActivities).catch(() => {});
+      onUpdated();
+    } catch (err) {
+      addToast(err.message || "Failed to update subtask", "error");
+    }
+  }
+
+  async function handleDeleteSubtask(subId) {
+    try {
+      await deleteSubtask(subId);
+      setSubtasks((prev) => prev.filter((s) => s.id !== subId));
+      getTaskActivities(task.id).then(setActivities).catch(() => {});
+      onUpdated();
+    } catch (err) {
+      addToast(err.message || "Failed to delete subtask", "error");
+    }
+  }
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
@@ -145,6 +183,56 @@ export default function TaskDetailModal({ task, users, isOwner, onClose, onUpdat
                 }}
                 placeholder="Add a detailed description for this task..."
               />
+            </div>
+
+            {/* Subtasks / Checklist */}
+            <div className="modal-section">
+              <label className="modal-section-label">
+                Subtasks ({subtasks.filter((s) => s.is_completed).length}/{subtasks.length})
+              </label>
+              {subtasks.length > 0 && (
+                <div className="subtask-progress-bar">
+                  <div
+                    className="subtask-progress-fill"
+                    style={{
+                      width: `${Math.round((subtasks.filter((s) => s.is_completed).length / subtasks.length) * 100)}%`,
+                    }}
+                  />
+                </div>
+              )}
+              <div className="subtasks-list">
+                {subtasks.map((sub) => (
+                  <div key={sub.id} className="subtask-item">
+                    <label className="subtask-checkbox-label">
+                      <input
+                        type="checkbox"
+                        checked={sub.is_completed}
+                        onChange={() => handleToggleSubtask(sub)}
+                      />
+                      <span className={sub.is_completed ? "subtask-done" : ""}>{sub.title}</span>
+                    </label>
+                    <button
+                      type="button"
+                      className="subtask-delete-btn"
+                      onClick={() => handleDeleteSubtask(sub.id)}
+                      title="Delete subtask"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <form onSubmit={handleAddSubtask} className="comment-form" style={{ marginTop: 8 }}>
+                <input
+                  type="text"
+                  placeholder="Add a subtask..."
+                  value={newSubtask}
+                  onChange={(e) => setNewSubtask(e.target.value)}
+                />
+                <button type="submit" disabled={!newSubtask.trim()}>
+                  Add
+                </button>
+              </form>
             </div>
 
             <div className="modal-section comments-section">

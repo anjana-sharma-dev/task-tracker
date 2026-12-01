@@ -200,3 +200,60 @@ def list_task_activities(
     )
     return db.scalars(stmt).all()
 
+
+@router.post("/tasks/{task_id}/subtasks", response_model=schemas.SubtaskOut, status_code=201)
+def create_subtask(
+    task_id: int,
+    data: schemas.SubtaskCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    task = get_task_for_user(db, task_id, current_user)
+    subtask = models.Subtask(task_id=task.id, title=data.title.strip())
+    db.add(subtask)
+    log_activity(db, task.id, current_user.id, f"added subtask '{subtask.title}'")
+    db.commit()
+    db.refresh(subtask)
+    manager.broadcast_sync(task.project_id, {"event": "TASK_UPDATED", "task_id": task.id})
+    return subtask
+
+
+@router.patch("/subtasks/{subtask_id}", response_model=schemas.SubtaskOut)
+def update_subtask(
+    subtask_id: int,
+    data: schemas.SubtaskUpdate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    subtask = db.get(models.Subtask, subtask_id)
+    if not subtask:
+        raise HTTPException(status_code=404, detail="Subtask not found")
+    task = get_task_for_user(db, subtask.task_id, current_user)
+
+    changes = data.model_dump(exclude_unset=True)
+    for key, value in changes.items():
+        setattr(subtask, key, value)
+    if "is_completed" in changes:
+        state = "completed" if subtask.is_completed else "reopened"
+        log_activity(db, task.id, current_user.id, f"{state} subtask '{subtask.title}'")
+    db.commit()
+    db.refresh(subtask)
+    manager.broadcast_sync(task.project_id, {"event": "TASK_UPDATED", "task_id": task.id})
+    return subtask
+
+
+@router.delete("/subtasks/{subtask_id}", status_code=204)
+def delete_subtask(
+    subtask_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    subtask = db.get(models.Subtask, subtask_id)
+    if not subtask:
+        raise HTTPException(status_code=404, detail="Subtask not found")
+    task = get_task_for_user(db, subtask.task_id, current_user)
+    log_activity(db, task.id, current_user.id, f"removed subtask '{subtask.title}'")
+    db.delete(subtask)
+    db.commit()
+    manager.broadcast_sync(task.project_id, {"event": "TASK_UPDATED", "task_id": task.id})
+

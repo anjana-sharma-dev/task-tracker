@@ -54,6 +54,7 @@ class Task(Base):
     labels: Mapped[list["Label"]] = relationship(secondary=task_labels)
     comments: Mapped[list["Comment"]] = relationship(cascade="all, delete-orphan")
     activities: Mapped[list["ActivityLog"]] = relationship(cascade="all, delete-orphan")
+    subtasks: Mapped[list["Subtask"]] = relationship(cascade="all, delete-orphan")
 
 class Comment(Base):
     __tablename__ = "comments"
@@ -75,4 +76,14 @@ class ActivityLog(Base):
     action: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     user: Mapped["User"] = relationship()
+
+
+class Subtask(Base):
+    __tablename__ = "subtasks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(200))
+    is_completed: Mapped[bool] = mapped_column(Boolean, default=False)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 

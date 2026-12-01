@@ -49,6 +49,11 @@ export default function TaskCard({ task, users, isOwner, onClick, onStatusChange
       )}
 
       <div className="task-card-meta">
+        {task.subtasks && task.subtasks.length > 0 && (
+          <span className="meta-chip" title="Subtasks completed">
+            ☑ {task.subtasks.filter((s) => s.is_completed).length}/{task.subtasks.length}
+          </span>
+        )}
         {task.due_date && (
           <span
             className={`meta-chip ${isOverdue ? "meta-chip-overdue" : ""}`}
