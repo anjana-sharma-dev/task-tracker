@@ -89,6 +89,17 @@ class CommentOut(BaseModel):
     created_at: datetime 
     user: userBrief
 
+
+class ActivityLogOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    task_id: int
+    user_id: int
+    action: str
+    created_at: datetime
+    user: userBrief
+
 class LoginRequest(BaseModel):
     email: str
     password: str

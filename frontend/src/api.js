@@ -143,6 +143,12 @@ export async function logout() {
   clearToken();
 }
 
+export async function getTaskActivities(taskId) {
+  const res = await request(`/tasks/${taskId}/activities`);
+  if (!res.ok) throw new Error("Failed to load activity log");
+  return res.json();
+}
+
 export async function getLabels() {
   const res = await request("/labels");
   if (!res.ok) throw new Error("Failed to load labels");

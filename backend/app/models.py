@@ -53,6 +53,7 @@ class Task(Base):
 
     labels: Mapped[list["Label"]] = relationship(secondary=task_labels)
     comments: Mapped[list["Comment"]] = relationship(cascade="all, delete-orphan")
+    activities: Mapped[list["ActivityLog"]] = relationship(cascade="all, delete-orphan")
 
 class Comment(Base):
     __tablename__ = "comments"
@@ -61,6 +62,17 @@ class Comment(Base):
     content: Mapped[str] = mapped_column(Text)
     task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id"))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    user: Mapped["User"] = relationship()
+
+
+class ActivityLog(Base):
+    __tablename__ = "activity_logs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    action: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     user: Mapped["User"] = relationship()
 

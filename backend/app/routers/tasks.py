@@ -12,6 +12,10 @@ from .websocket import manager
 
 router = APIRouter(tags=["Tasks"])
 
+
+def log_activity(db: Session, task_id: int, user_id: int, action: str):
+    db.add(models.ActivityLog(task_id=task_id, user_id=user_id, action=action))
+
 @router.post("/projects/{project_id}/tasks", response_model=schemas.TaskOut, status_code=201)
 def create_task(project_id: int, data: schemas.TaskCreate, db: Session= Depends(get_db),
                 current_user: models.User = Depends(get_current_user)):
@@ -29,6 +33,8 @@ def create_task(project_id: int, data: schemas.TaskCreate, db: Session= Depends(
     
     task = models.Task(project_id=project_id, created_by_id=current_user.id, **values)
     db.add(task)
+    db.flush()
+    log_activity(db, task.id, current_user.id, "created this task")
     db.commit()
     
     for uid in {current_user.id, task.assignee_id}:
@@ -87,6 +93,13 @@ def update_task(task_id: int, data: schemas.TaskUpdate, db: Session = Depends(ge
             raise HTTPException(status_code=404, detail="User not found")
 
     for key, value in changes.items():
+        old_val = getattr(task, key)
+        if old_val != value:
+            if key == "assignee_id":
+                assignee = db.get(models.User, value) if value else None
+                log_activity(db, task.id, current_user.id, f"assigned to {assignee.name}" if assignee else "unassigned task")
+            elif key in ("status", "priority", "due_date", "title"):
+                log_activity(db, task.id, current_user.id, f"changed {key.replace('_', ' ')} from {old_val or 'none'} to {value or 'none'}")
         setattr(task, key, value)
     db.commit()
 
@@ -148,6 +161,7 @@ def add_label_to_task(
         raise HTTPException(status_code=404, detail="Label not found")
     if label not in task.labels:          # avoid duplicate
         task.labels.append(label)
+        log_activity(db, task.id, current_user.id, f"added label '{label.name}'")
         db.commit()
         db.refresh(task)
     return task
@@ -166,7 +180,23 @@ def remove_label_from_task(
         raise HTTPException(status_code=404, detail="Label not found")
     if label in task.labels:
         task.labels.remove(label)
+        log_activity(db, task.id, current_user.id, f"removed label '{label.name}'")
         db.commit()
         db.refresh(task)
     return task
+
+
+@router.get("/tasks/{task_id}/activities", response_model=list[schemas.ActivityLogOut])
+def list_task_activities(
+    task_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    get_task_for_user(db, task_id, current_user)
+    stmt = (
+        select(models.ActivityLog)
+        .where(models.ActivityLog.task_id == task_id)
+        .order_by(models.ActivityLog.created_at.desc())
+    )
+    return db.scalars(stmt).all()
 

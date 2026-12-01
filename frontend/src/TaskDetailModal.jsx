@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { updateTask, deleteTask, getComments, createComment, getLabels, addLabelToTask, removeLabelFromTask } from "./api";
+import { updateTask, deleteTask, getComments, createComment, getLabels, addLabelToTask, removeLabelFromTask, getTaskActivities } from "./api";
 import { useToast } from "./Toast";
 
 export default function TaskDetailModal({ task, users, isOwner, onClose, onUpdated }) {
@@ -14,6 +14,8 @@ export default function TaskDetailModal({ task, users, isOwner, onClose, onUpdat
   const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState("");
   const [loadingComments, setLoadingComments] = useState(true);
+  const [activities, setActivities] = useState([]);
+  const [activeTab, setActiveTab] = useState("comments");
 
   const [allLabels, setAllLabels] = useState([]);
   const [taskLabels, setTaskLabels] = useState(task.labels || []);
@@ -25,6 +27,7 @@ export default function TaskDetailModal({ task, users, isOwner, onClose, onUpdat
 
   useEffect(() => {
     loadComments();
+    getTaskActivities(task.id).then(setActivities).catch(() => {});
     getLabels().then(setAllLabels).catch(() => {});
   }, [task.id]);
 
@@ -45,6 +48,7 @@ export default function TaskDetailModal({ task, users, isOwner, onClose, onUpdat
       setIsSaving(true);
       await updateTask(task.id, changes);
       addToast("Changes saved!", "success");
+      getTaskActivities(task.id).then(setActivities).catch(() => {});
       onUpdated();
     } catch (err) {
       addToast(err.message || "Failed to update task", "error");
@@ -88,6 +92,7 @@ export default function TaskDetailModal({ task, users, isOwner, onClose, onUpdat
         updated = await addLabelToTask(task.id, label.id);
       }
       setTaskLabels(updated.labels || []);
+      getTaskActivities(task.id).then(setActivities).catch(() => {});
       onUpdated(); 
     } catch (err) {
       addToast(err.message || "Failed to update label", "error");
@@ -97,7 +102,6 @@ export default function TaskDetailModal({ task, users, isOwner, onClose, onUpdat
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-        {/* Header */}
         <div className="modal-header">
           <div className="modal-header-left">
             <span className="modal-task-id">#{task.id}</span>
@@ -144,46 +148,81 @@ export default function TaskDetailModal({ task, users, isOwner, onClose, onUpdat
             </div>
 
             <div className="modal-section comments-section">
-              <label className="modal-section-label">
-                Comments ({comments.length})
-              </label>
-
-              <form onSubmit={handleAddComment} className="comment-form">
-                <input
-                  type="text"
-                  placeholder="Write a comment..."
-                  value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
-                />
-                <button type="submit" disabled={!newComment.trim()}>
-                  Post
+              <div className="modal-tabs">
+                <button
+                  type="button"
+                  className={`modal-tab-btn ${activeTab === "comments" ? "active" : ""}`}
+                  onClick={() => setActiveTab("comments")}
+                >
+                  Comments ({comments.length})
                 </button>
-              </form>
-
-              <div className="comments-list">
-                {loadingComments ? (
-                  <p className="subtle-text">Loading comments...</p>
-                ) : comments.length === 0 ? (
-                  <p className="subtle-text">No comments yet. Start the conversation!</p>
-                ) : (
-                  comments.map((c) => (
-                    <div key={c.id} className="comment-bubble">
-                      <div className="comment-avatar">
-                        {c.user?.name ? c.user.name.charAt(0).toUpperCase() : "U"}
-                      </div>
-                      <div className="comment-content">
-                        <div className="comment-meta">
-                          <span className="comment-author">{c.user?.name ?? "User"}</span>
-                          <span className="comment-time">
-                            {c.created_at ? new Date(c.created_at).toLocaleDateString() : ""}
-                          </span>
-                        </div>
-                        <p className="comment-text">{c.content}</p>
-                      </div>
-                    </div>
-                  ))
-                )}
+                <button
+                  type="button"
+                  className={`modal-tab-btn ${activeTab === "activity" ? "active" : ""}`}
+                  onClick={() => setActiveTab("activity")}
+                >
+                  Activity ({activities.length})
+                </button>
               </div>
+
+              {activeTab === "comments" ? (
+                <>
+                  <form onSubmit={handleAddComment} className="comment-form">
+                    <input
+                      type="text"
+                      placeholder="Write a comment..."
+                      value={newComment}
+                      onChange={(e) => setNewComment(e.target.value)}
+                    />
+                    <button type="submit" disabled={!newComment.trim()}>
+                      Post
+                    </button>
+                  </form>
+
+                  <div className="comments-list">
+                    {loadingComments ? (
+                      <p className="subtle-text">Loading comments...</p>
+                    ) : comments.length === 0 ? (
+                      <p className="subtle-text">No comments yet. Start the conversation!</p>
+                    ) : (
+                      comments.map((c) => (
+                        <div key={c.id} className="comment-bubble">
+                          <div className="comment-avatar">
+                            {c.user?.name ? c.user.name.charAt(0).toUpperCase() : "U"}
+                          </div>
+                          <div className="comment-content">
+                            <div className="comment-meta">
+                              <span className="comment-author">{c.user?.name ?? "User"}</span>
+                              <span className="comment-time">
+                                {c.created_at ? new Date(c.created_at).toLocaleDateString() : ""}
+                              </span>
+                            </div>
+                            <p className="comment-text">{c.content}</p>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="activity-list">
+                  {activities.length === 0 ? (
+                    <p className="subtle-text">No activity recorded yet.</p>
+                  ) : (
+                    activities.map((a) => (
+                      <div key={a.id} className="activity-item">
+                        <span className="activity-dot"></span>
+                        <div className="activity-text">
+                          <strong>{a.user?.name ?? "User"}</strong> {a.action}
+                        </div>
+                        <span className="activity-time">
+                          {a.created_at ? new Date(a.created_at).toLocaleString() : ""}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -256,7 +295,7 @@ export default function TaskDetailModal({ task, users, isOwner, onClose, onUpdat
               )}
             </div>
 
-            {/* Labels */}
+             
             <div className="property-group">
               <label>Labels</label>
               <div className="label-picker">
