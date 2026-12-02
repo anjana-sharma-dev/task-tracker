@@ -54,7 +54,9 @@ export default function Board({ projectId, project, isOwner }) {
 
   useEffect(() => {
     if (!project?.id) return;
-    const ws = new WebSocket(`ws://localhost:8000/ws/projects/${project.id}`);
+    const apiBase = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+    const wsBase = apiBase.replace(/^http/, "ws");
+    const ws = new WebSocket(`${wsBase}/ws/projects/${project.id}`);
 
     ws.onmessage = (event) => {
       try {

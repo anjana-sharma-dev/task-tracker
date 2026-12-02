@@ -2,11 +2,16 @@ import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
-# DATABASE_URL = "postgresql+psycopg2://tracker:tracker@localhost:5433/tracker"
-DATABASE_URL = os.getenv("DATABASE_URL",
-    "postgresql+psycopg2://tracker:tracker@localhost:5433/tracker",)
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    "postgresql+psycopg2://tracker:tracker@localhost:5433/tracker",
+)
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg2://", 1)
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
-engine = create_engine(DATABASE_URL)
+engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=300)
 SessionLocal = sessionmaker(bind=engine)
 
 class Base(DeclarativeBase):
