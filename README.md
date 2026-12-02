@@ -2,6 +2,7 @@
 
 A full-stack task management app built to practice production-style backend development with FastAPI.
 
+**Live Demo:** https://team-tasktracker.vercel.app/
 ## Features
 - User signup/login with JWT authentication (bcrypt password hashing)
 - Projects, tasks and comments with owner/creator/assignee permission checks
