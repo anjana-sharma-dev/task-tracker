@@ -39,14 +39,15 @@ def record_failure(email: str):
 
 @router.post("/login", response_model=schemas.TokenOut)
 def login(data: schemas.LoginRequest, db: Session= Depends(get_db)):
-  check_blocked(data.email)
+  email = data.email.strip().lower()
+  check_blocked(email)
 
-  user = db.scalar(select(models.User).where(models.User.email == data.email))
+  user = db.scalar(select(models.User).where(models.User.email == email))
   if not user or not verify_password(data.password, user.hashed_password):
-    record_failure(data.email)
+    record_failure(email)
     raise HTTPException(status_code=401, detail="Wrong email or password")
   
-  r.delete(fail_key(data.email))
+  r.delete(fail_key(email))
   return {"access_token": create_access_token(user.id)}
 
 @router.post("/logout", status_code=204)
